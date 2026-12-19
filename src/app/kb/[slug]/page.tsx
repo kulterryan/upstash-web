@@ -4,10 +4,12 @@ import { KbAvatar, KbGrid } from "@/components/kb/card";
 import { KbMarkdown } from "@/components/kb/markdown";
 import { TopicIcon } from "@/components/kb/topic-toggle";
 import {
+  formatKbDate,
   getKbArticle,
   getKbArticles,
   kbBlogSlug,
   kbExcerpt,
+  kbLastUpdated,
   kbReadingMinutes,
   topicName,
   topicSlug,
@@ -60,6 +62,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       title: article.title,
       description,
       url: pageUrl(article),
+      publishedTime: article.publishedAt,
+      modifiedTime: kbLastUpdated(article),
       authors: article.authors.map((author) => author.name),
     },
     twitter: {
@@ -105,11 +109,14 @@ export default async function KbArticlePage(props: Props) {
       ? `More on ${topic.name}`
       : "More from the knowledge base";
 
+  const lastUpdated = kbLastUpdated(article);
   const blogSchema = generateBlogSchema({
     headline: article.title,
     description: metaDescription(article),
     keywords: topic ? [topic.name] : [],
     authors: article.authors.map((author) => ({ name: author.name })),
+    datePublished: article.publishedAt,
+    dateModified: lastUpdated,
     url: pageUrl(article),
     image: `${pageUrl(article)}/opengraph-image`,
     readingTimeMinutes: kbReadingMinutes(article),
@@ -140,10 +147,14 @@ export default async function KbArticlePage(props: Props) {
       <article>
         {/* On the article's column, so the header and the text share one edge. */}
         <header className="pb-14 pt-16 md:pt-24">
-          <Container className="max-w-4xl">
+          <Container className="flex max-w-4xl flex-col">
+            <h1 className="mt-5 text-balance font-display text-4xl font-bold !leading-title tracking-tight md:text-[52px]">
+              {article.title}
+            </h1>
+
             <nav
               aria-label="Breadcrumb"
-              className="flex flex-wrap items-center gap-2 text-sm font-medium text-text-mute"
+              className="order-first flex flex-wrap items-center gap-2 text-sm font-medium text-text-mute"
             >
               <Link href="/kb" className="transition hover:text-text">
                 Knowledge Base
@@ -162,17 +173,21 @@ export default async function KbArticlePage(props: Props) {
               )}
             </nav>
 
-            <h1 className="mt-5 text-balance font-display text-4xl font-bold tracking-tight !leading-title md:text-[52px]">
-              {article.title}
-            </h1>
-
-            <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3 text-[15px] text-text-mute">
+            <div
+              data-nosnippet
+              className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3 text-[15px] text-text-mute"
+            >
               {article.authors.map((author) => (
                 <div key={author.name} className="flex items-center gap-2.5">
                   <KbAvatar author={author} size={28} />
                   <span className="font-medium text-text">{author.name}</span>
                 </div>
               ))}
+              {/* Only the last update shows; the publish date is in the JSON-LD. */}
+              <span>
+                Last updated{" "}
+                <time dateTime={lastUpdated}>{formatKbDate(lastUpdated)}</time>
+              </span>
               <span>{kbReadingMinutes(article)} min read</span>
             </div>
           </Container>
